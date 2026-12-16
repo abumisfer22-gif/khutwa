@@ -49,7 +49,7 @@ jobs:
       - run: flutter test test/store_test.dart
 
       - name: بناء APK
-        run: flutter build apk --release
+        run: flutter build apk --release --build-name=1.0.${{ github.run_number }} --build-number=${{ github.run_number }}
 
       - run: mv build/app/outputs/flutter-apk/app-release.apk khutwa.apk
 
@@ -58,10 +58,17 @@ jobs:
           name: khutwa-android
           path: khutwa.apk
 
-      - name: نشر إصدار
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: نشر إصدار برابط تنزيل ثابت
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v1.0.{0}', github.run_number) }}
+          name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('الإصدار 1.0.{0}', github.run_number) }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          body: |
+            تنزيل تطبيق أندرويد: khutwa.apk
+            افتح الملف على الهاتف واسمح بالتثبيت من مصادر غير معروفة إذا طُلب منك.
           files: khutwa.apk
 
       - name: حذف المفتاح
