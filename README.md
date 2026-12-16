@@ -1,5 +1,10 @@
 # عدّاد الخطوات — تطبيق أصلي (Flutter)
 
+## ⬇️ تنزيل تطبيق أندرويد
+**[اضغط هنا لتنزيل khutwa.apk](https://github.com/abumisfer22-gif/khutwa/releases/latest/download/khutwa.apk)**
+
+أو من صفحة [الإصدارات](https://github.com/abumisfer22-gif/khutwa/releases/latest).
+
 تطبيق لعدّ الخطوات بعدّاد على شكل عدّاد السيارة. الكود نفسه يعمل على أندرويد وآيفون.
 
 ## التثبيت على أندرويد
