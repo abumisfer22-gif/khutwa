@@ -33,10 +33,24 @@ flutter build ipa                  # آيفون: يحتاج جهاز Mac و Xcod
 ### ملاحظات آيفون
 - البناء لآيفون يحتاج جهاز Mac. لم يُختبر على آيفون حقيقي.
 - عدّ الخطوات يعمل أثناء فتح التطبيق. عدّ الخلفية في آيفون مقيّد أكثر من أندرويد.
-- لعمل `permission_handler` على iOS أضِف إلى `ios/Podfile` داخل `post_install`:
-  `'PERMISSION_SENSORS=1', 'PERMISSION_LOCATION_WHENINUSE=1', 'PERMISSION_NOTIFICATIONS=1'` ضمن `GCC_PREPROCESSOR_DEFINITIONS`.
+- أذونات الحركة والموقع والإشعارات مفعّلة في `ios/Podfile`.
 
 ## الاختبارات
 ```
 flutter test
 ```
+
+## البناء التلقائي على GitHub
+كل رفع إلى الفرع `main` يبني التطبيق تلقائياً (تبويب **Actions**):
+- **khutwa-android**: ملف `khutwa.apk` جاهز للتثبيت.
+- **khutwa-ios-unsigned**: ملف `khutwa-unsigned.ipa` غير موقَّع. تثبيته على آيفون يحتاج توقيعاً (حساب Apple Developer أو أداة مثل AltStore/Sideloadly).
+
+لإصدار نسخة رسمية في صفحة **Releases**: أنشئ وسماً يبدأ بـ `v` (مثل `v1.0.1`).
+
+### أسرار التوقيع
+ليُوقَّع ملف أندرويد بمفتاح التطبيق (حتى يُثبَّت فوق النسخة السابقة دون حذفها)، أضِف في
+**Settings → Secrets and variables → Actions → New repository secret**:
+- `KEYSTORE_BASE64`: محتوى ملف المفتاح `khutwa-release.jks` بترميز base64.
+- `KEYSTORE_PASSWORD`: كلمة سر المفتاح.
+
+بدونهما يُبنى الملف بمفتاح تجريبي.

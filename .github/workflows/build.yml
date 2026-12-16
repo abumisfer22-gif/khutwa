@@ -1,0 +1,103 @@
+name: بناء التطبيق
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  FLUTTER_VERSION: '3.50.3'
+
+jobs:
+  android:
+    name: أندرويد (APK)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: تجهيز مفتاح التوقيع
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > android/app/khutwa-release.jks
+            printf "storePassword=%s\nkeyPassword=%s\nkeyAlias=khutwa\nstoreFile=khutwa-release.jks\n" "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > android/key.properties
+            echo "سيتم التوقيع بمفتاح التطبيق"
+          else
+            echo "::warning::لم تُضف أسرار المفتاح، سيُوقَّع الملف بمفتاح تجريبي ولن يُثبَّت فوق النسخة الحالية"
+          fi
+
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test test/store_test.dart
+
+      - name: بناء APK
+        run: flutter build apk --release
+
+      - run: mv build/app/outputs/flutter-apk/app-release.apk khutwa.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: khutwa-android
+          path: khutwa.apk
+
+      - name: نشر إصدار
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: khutwa.apk
+
+      - name: حذف المفتاح
+        if: always()
+        run: rm -f android/app/khutwa-release.jks android/key.properties
+
+  ios:
+    name: آيفون (بدون توقيع)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: بناء iOS
+        run: flutter build ios --release --no-codesign
+
+      - name: تجميع ملف ipa
+        run: |
+          mkdir Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qr khutwa-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: khutwa-ios-unsigned
+          path: khutwa-unsigned.ipa
+
+      - name: نشر إصدار
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: khutwa-unsigned.ipa
