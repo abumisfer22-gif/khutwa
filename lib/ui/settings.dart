@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../gauge.dart';
+import '../live_service.dart';
 import '../services.dart';
 import '../store.dart';
 import '../theme.dart';
@@ -161,6 +162,36 @@ class SettingsScreen extends StatelessWidget {
         ]),
       ),
       const SizedBox(height: 18),
+      const SectionTitle('العمل في الخلفية'),
+      Panel(
+        child: FutureBuilder<bool>(
+          future: LiveService.batteryExempt,
+          builder: (context, snap) {
+            final ok = snap.data ?? true;
+            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(children: [
+                Icon(ok ? Icons.battery_charging_full_rounded : Icons.battery_alert_rounded, color: ok ? const Color(0xFF2ECC71) : p.accent),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(ok ? 'التطبيق مستثنى من توفير البطارية' : 'توفير البطارية قد يؤخّر العدّ والتذكيرات',
+                      style: const TextStyle(fontWeight: FontWeight.w700)),
+                ),
+              ]),
+              const SizedBox(height: 6),
+              Text('أثناء جلسة المشي يظهر إشعار ثابت بالخطوات والوقت، ويبقى التطبيق يعمل والشاشة مقفلة.',
+                  style: TextStyle(color: p.soft, fontSize: 13)),
+              if (!ok) ...[
+                const SizedBox(height: 10),
+                PillButton('استثناء التطبيق من توفير البطارية', icon: Icons.bolt_rounded, onPressed: () async {
+                  await LiveService.requestBatteryExemption();
+                  await st.save();
+                }),
+              ],
+            ]);
+          },
+        ),
+      ),
+      const SizedBox(height: 18),
       const SectionTitle('النسخ الاحتياطي'),
       Panel(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -174,7 +205,7 @@ class SettingsScreen extends StatelessWidget {
         ]),
       ),
       const SizedBox(height: 18),
-      Center(child: Text('عدّاد الخطوات · الإصدار 1.0', style: TextStyle(color: p.soft, fontSize: 12))),
+      Center(child: Text('عدّاد الخطوات · الإصدار 1.1', style: TextStyle(color: p.soft, fontSize: 12))),
     ]);
   }
 

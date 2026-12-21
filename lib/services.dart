@@ -60,9 +60,14 @@ class Notifier {
     Future<void> go(AndroidScheduleMode m) => plugin.zonedSchedule(
         id: id, scheduledDate: when, notificationDetails: _details, androidScheduleMode: m, title: title, body: body, matchDateTimeComponents: repeat);
     try {
-      await go(exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle);
+      // المنبّه الدقيق: يرنّ في وقته حتى في وضع السكون
+      await go(exact ? AndroidScheduleMode.alarmClock : AndroidScheduleMode.inexactAllowWhileIdle);
     } catch (_) {
-      await go(AndroidScheduleMode.inexactAllowWhileIdle);
+      try {
+        await go(AndroidScheduleMode.exactAllowWhileIdle);
+      } catch (_) {
+        await go(AndroidScheduleMode.inexactAllowWhileIdle);
+      }
     }
   }
 
